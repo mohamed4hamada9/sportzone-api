@@ -1,0 +1,105 @@
+@host = http://localhost:5227
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9lbWFpbGFkZHJlc3MiOiJtb2hhbWVkQGV4YW1wbGUuY29tIiwiaHR0cDovL3NjaGVtYXMueG1sc29hcC5vcmcvd3MvMjAwNS8wNS9pZGVudGl0eS9jbGFpbXMvbmFtZSI6Ik1vaGFtZWQgSGFtYWRhIiwiaHR0cDovL3NjaGVtYXMubWljcm9zb2Z0LmNvbS93cy8yMDA4LzA2L2lkZW50aXR5L2NsYWltcy9yb2xlIjoiQ3VzdG9tZXIiLCJleHAiOjE3OTc4OTkyNjgsImlzcyI6IlNwb3J0Wm9uZS5BcGkiLCJhdWQiOiJTcG9ydFpvbmUuQ2xpZW50In0.frpJJ3fI6R00oO7TDcXCXztDZ-mJWTuL9QrfW24D6JY
+@adminToken =
+@guestOrderId = 2
+@guestToken =
+
+GET {{host}}/weatherforecast/
+Accept: application/json
+
+### Register
+# @name register
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "fullName": "Mohamed Hamada",
+  "email": "mohamed@example.com",
+  "password": "Password123!"
+}
+
+### Login Customer
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "mohamed@example.com",
+  "password": "Password123!"
+}
+
+### Login Admin
+# @name adminLogin
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "AdminPassword123!"
+}
+
+### Get Current User
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get Products
+GET {{host}}/api/products
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Create Order (Customer)
+POST {{host}}/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Mohamed Hamada",
+  "email": "mohamed@example.com",
+  "phone": "01000000000",
+  "address": "123 Main Street",
+  "city": "Cairo",
+  "postalCode": "11511",
+  "notes": "Call on arrival",
+  "items": [
+    {
+      "productId": 1,
+      "quantity": 2
+    }
+  ]
+}
+
+### Create Order (Guest - بدون توكن)
+POST {{host}}/api/orders
+Content-Type: application/json
+
+{
+  "fullName": "Guest User",
+  "email": "guest@example.com",
+  "phone": "01000000000",
+  "address": "10 Main Street",
+  "city": "Cairo",
+  "postalCode": "11511",
+  "notes": "Guest order",
+  "items": [
+    {
+      "productId": 1,
+      "quantity": 1
+    }
+  ]
+}
+
+### Track Guest Order (ملخص فقط)
+GET {{host}}/api/orders/{{guestOrderId}}
+X-Order-Token: {{guestToken}}
+Accept: application/json
+
+### Get Order By Id (Customer)
+GET {{host}}/api/orders/2
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get Order By Id (Admin - تفاصيل كاملة)
+GET {{host}}/api/orders/{{guestOrderId}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
