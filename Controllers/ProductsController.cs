@@ -19,13 +19,15 @@ public class ProductsController : ControllerBase
         [FromQuery] string? category,
         [FromQuery] string? sort)
     {
-        var query = _db.Products.AsQueryable();
+        var query = _db.Products
+            .Include(p => p.Category)
+            .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(search))
             query = query.Where(p => p.Name.Contains(search));
 
         if (!string.IsNullOrWhiteSpace(category) && category != "All")
-            query = query.Where(p => p.Category == category);
+            query = query.Where(p => p.Category.Name == category);
 
         query = sort switch
         {
@@ -38,10 +40,10 @@ public class ProductsController : ControllerBase
             .Select(p => new ProductDto(
                 p.Id,
                 p.Name,
-                p.Category,
+                p.Category.Name,
                 p.Price,
-                p.Image,
-                p.Description,
+                p.ImageUrl ?? string.Empty,
+                p.Description ?? string.Empty,
                 p.StockQuantity
             ))
             .ToListAsync();
@@ -53,14 +55,15 @@ public class ProductsController : ControllerBase
     public async Task<ActionResult<ProductDto>> GetById(int id)
     {
         var item = await _db.Products
+            .Include(p => p.Category)
             .Where(p => p.Id == id)
             .Select(p => new ProductDto(
                 p.Id,
                 p.Name,
-                p.Category,
+                p.Category.Name,
                 p.Price,
-                p.Image,
-                p.Description,
+                p.ImageUrl ?? string.Empty,
+                p.Description ?? string.Empty,
                 p.StockQuantity
             ))
             .FirstOrDefaultAsync();
