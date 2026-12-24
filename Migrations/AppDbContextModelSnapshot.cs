@@ -129,6 +129,11 @@ namespace SportZone.Api.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasMaxLength(30)
@@ -306,12 +311,12 @@ namespace SportZone.Api.Migrations
 
             modelBuilder.Entity("SportZone.Api.Models.Order", b =>
                 {
-                    b.HasOne("SportZone.Api.Models.User", null)
+                    b.HasOne("SportZone.Api.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("SportZone.Api.Models.User", "User")
+                    b.HasOne("SportZone.Api.Models.User", null)
                         .WithMany("Orders")
                         .HasForeignKey("UserId1");
 

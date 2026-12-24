@@ -28,6 +28,16 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponse>> Register(RegisterRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.FullName) ||
+            string.IsNullOrWhiteSpace(request.Email) ||
+            string.IsNullOrWhiteSpace(request.Password))
+        {
+            return BadRequest(new { message = "Full name, email, and password are required." });
+        }
+
+        if (request.Password.Length < 6)
+            return BadRequest(new { message = "Password must be at least 6 characters." });
+
         var email = request.Email.Trim().ToLowerInvariant();
 
         if (await _db.Users.AnyAsync(u => u.Email == email))
@@ -37,6 +47,7 @@ public class AuthController : ControllerBase
         {
             FullName = request.FullName.Trim(),
             Email = email,
+            Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim(),
             PasswordHash = HashPassword(request.Password),
             Role = "Customer"
         };
@@ -103,7 +114,8 @@ public class AuthController : ControllerBase
             UserId: user.Id,
             FullName: user.FullName,
             Email: user.Email,
-            Role: user.Role
+            Role: user.Role,
+            Phone: user.Phone
         );
     }
 

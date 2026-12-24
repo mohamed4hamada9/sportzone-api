@@ -33,6 +33,9 @@ public class Order
     [MaxLength(500)]
     public string? Notes { get; set; }
 
+    [Required, MaxLength(30)]
+    public string PaymentMethod { get; set; } = "cash";
+
     [Column(TypeName = "decimal(18,2)")]
     public decimal TotalAmount { get; set; }
 

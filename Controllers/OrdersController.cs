@@ -21,6 +21,9 @@ public class OrdersController : ControllerBase
         _db = db;
     }
 
+    private static readonly HashSet<string> AllowedPaymentMethods =
+        new(StringComparer.OrdinalIgnoreCase) { "cash", "card", "wallet" };
+
     public record OrderItemDto(int ProductId, int Quantity);
 
     public record CreateOrderRequest(
@@ -31,6 +34,7 @@ public class OrdersController : ControllerBase
         string City,
         string? PostalCode,
         string? Notes,
+        string? PaymentMethod,
         List<OrderItemDto> Items
     );
 
@@ -51,6 +55,7 @@ public class OrdersController : ControllerBase
         string City,
         string? PostalCode,
         string? Notes,
+        string PaymentMethod,
         decimal TotalAmount,
         DateTime CreatedAtUtc,
         List<OrderItemResponse> Items
@@ -59,6 +64,7 @@ public class OrdersController : ControllerBase
     public record GuestOrderSummaryResponse(
         int Id,
         string City,
+        string PaymentMethod,
         decimal TotalAmount,
         DateTime CreatedAtUtc,
         List<OrderItemResponse> Items
@@ -85,6 +91,13 @@ public class OrdersController : ControllerBase
 
         if (request.Items.Any(i => i.Quantity <= 0))
             return BadRequest(new { message = "Quantity must be greater than zero." });
+
+        var paymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod)
+            ? "cash"
+            : request.PaymentMethod.Trim().ToLowerInvariant();
+
+        if (!AllowedPaymentMethods.Contains(paymentMethod))
+            return BadRequest(new { message = "Invalid payment method." });
 
         var productIds = request.Items.Select(i => i.ProductId).Distinct().ToList();
         var products = await _db.Products
@@ -122,6 +135,7 @@ public class OrdersController : ControllerBase
             City = request.City.Trim(),
             PostalCode = request.PostalCode?.Trim(),
             Notes = request.Notes?.Trim(),
+            PaymentMethod = paymentMethod,
             CreatedAtUtc = DateTime.UtcNow,
             Items = new List<OrderItem>()
         };
@@ -147,6 +161,16 @@ public class OrdersController : ControllerBase
         order.TotalAmount = totalAmount;
 
         _db.Orders.Add(order);
+
+        if (userId is not null)
+        {
+            var userCartItems = await _db.CartItems
+                .Where(ci => ci.UserId == userId.Value)
+                .ToListAsync();
+            if (userCartItems.Count > 0)
+                _db.CartItems.RemoveRange(userCartItems);
+        }
+
         await _db.SaveChangesAsync();
         await transaction.CommitAsync();
 
@@ -155,7 +179,9 @@ public class OrdersController : ControllerBase
             orderId = order.Id,
             userId = order.UserId,
             trackingToken = plainTrackingToken,
+            paymentMethod = order.PaymentMethod,
             totalAmount = order.TotalAmount,
+            createdAtUtc = order.CreatedAtUtc,
             itemsCount = order.Items.Count
         });
     }
@@ -188,6 +214,7 @@ public class OrdersController : ControllerBase
                 o.City,
                 o.PostalCode,
                 o.Notes,
+                o.PaymentMethod,
                 o.TotalAmount,
                 o.CreatedAtUtc,
                 o.Items.Select(i => new OrderItemResponse(
@@ -262,6 +289,7 @@ public class OrdersController : ControllerBase
         order.City,
         order.PostalCode,
         order.Notes,
+        order.PaymentMethod,
         order.TotalAmount,
         order.CreatedAtUtc,
         order.Items.Select(i => new OrderItemResponse(
@@ -275,6 +303,7 @@ public class OrdersController : ControllerBase
     private static GuestOrderSummaryResponse ToGuestSummaryResponse(Order order) => new(
         order.Id,
         order.City,
+        order.PaymentMethod,
         order.TotalAmount,
         order.CreatedAtUtc,
         order.Items.Select(i => new OrderItemResponse(
